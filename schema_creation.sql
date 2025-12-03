@@ -1,6 +1,6 @@
 create table Country(
 	country_name VARCHAR(200) primary key,
-	country_code CHAR(3),
+	country_code VARCHAR(15),
 	region_name VARCHAR(200),
 	m49_code INTEGER,
 	country_en VARCHAR(200),

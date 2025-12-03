@@ -214,7 +214,7 @@ create table ProductNutrient(
 );
 
 create table Indicator(
-	ind_id INTEGER primary key,
+	ind_id VARCHAR(200) primary key,
 	ind_name VARCHAR(200),
     ind_uuid VARCHAR(100),
     ind_per_code VARCHAR(50),
@@ -226,7 +226,7 @@ create table LifeExpectancy(
     country_name VARCHAR(200) references country(country_name),
     year_value INTEGER references year(year_value),
     sex_name VARCHAR(20) references sex(sex_name),
-    ind_id INTEGER references indicator(ind_id),
+    ind_id VARCHAR(200) references indicator(ind_id),
     amount_n NUMERIC,
     amount_nu NUMERIC,
     amount_nl NUMERIC,

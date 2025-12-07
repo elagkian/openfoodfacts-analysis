@@ -6,7 +6,7 @@ The motivation behind this analysis comes from the increasing concern about diet
 
 We expect to find that countries with higher GDP generally have products with better nutritional profiles. We also anticipate that countries where un-healthy products dominate will show lower life expectancy and higher obesity rates. However, we’re particularly interested in finding outlier countries where cultural eating habits might be more important than what’s simply available on the shelves.
 
-## Guide for replaying integration
+## Short guide for replaying integration
 
 - Acquire the following datasets:
   - Open Food Facts (<https://world.openfoodfacts.org/data>)
@@ -17,3 +17,4 @@ We expect to find that countries with higher GDP generally have products with be
 - To create staging tables for the raw data from the sets, run the script in *staging_tables.sql*.
 - Load the data into the staging tables, we did it with a database management tool like DBeaver.
 - To integrate the data into the empty tables, run the script in *data_integration.sql*.
+- Finally, to create indexes run *index.sql*.

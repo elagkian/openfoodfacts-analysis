@@ -29,8 +29,10 @@ We expect to find that countries with higher GDP generally have products with be
 - To be able to run the files, you need to set 4 variables that read a) the DB URL for the connection and b) the path to where you saved the .csv files.
   - a) export DB_URL="postgresql+psycopg2://postgres:YOURPASSWORD@localhost:5432/DATABASE_NAME" to edit the DB_URL
   - b) export GDP_CSV="FILEPATH OF gdp-per-capita-worldbank.csv"
-      export OBESITY_CSV="FILEPATH OF share-of-adults-defined-as-obese.csv"
-      export LIFEEXP_CSV="FILEPATH OF Life_expectancy_at_birth.csv"
+
+    export OBESITY_CSV="FILEPATH OF share-of-adults-defined-as-obese.csv"
+
+    export LIFEEXP_CSV="FILEPATH OF Life_expectancy_at_birth.csv"
 
 ### Run script
 

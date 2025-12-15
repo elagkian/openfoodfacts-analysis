@@ -1,4 +1,4 @@
-create table stg_life_expectancy_at_birth (
+create table if not exists stg_life_expectancy_at_birth (
     ind_id TEXT,
     ind_code TEXT,
     ind_uuid TEXT,
@@ -16,7 +16,7 @@ create table stg_life_expectancy_at_birth (
     amount_nl TEXT
 );
 
-create table stg_gdp_per_capita_worldbank(
+create table if not exists stg_gdp_per_capita_worldbank(
 	entity TEXT,
 	code TEXT,
 	year_value TEXT,
@@ -24,14 +24,14 @@ create table stg_gdp_per_capita_worldbank(
 	world_region TEXT
 );
 
-
-create table stg_share_of_adults_defined_as_obese(
-	country_name TEXT,
-	year_value TEXT,
-	obesity_rate TEXT
+CREATE TABLE if not exists stg_share_of_adults_defined_as_obese(
+  entity TEXT,
+  code TEXT,
+  year_value TEXT,
+  obesity_rate_raw TEXT
 );
 
-create table stg_openfoodfacts_raw (
+create table if not exists stg_openfoodfacts_raw (
     code TEXT,
     url TEXT,
     creator TEXT,

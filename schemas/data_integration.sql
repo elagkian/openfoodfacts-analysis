@@ -142,7 +142,11 @@ select
     amount_n,
     amount_nu,
     amount_nl
-from src;
+from src
+ON CONFLICT (country_name, year_value, sex_name, ind_id) DO UPDATE
+SET amount_n  = EXCLUDED.amount_n,
+    amount_nu = EXCLUDED.amount_nu,
+    amount_nl = EXCLUDED.amount_nl;
 
 
 -- gdp

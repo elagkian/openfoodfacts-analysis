@@ -6,15 +6,32 @@ The motivation behind this analysis comes from the increasing concern about diet
 
 We expect to find that countries with higher GDP generally have products with better nutritional profiles. We also anticipate that countries where un-healthy products dominate will show lower life expectancy and higher obesity rates. However, we’re particularly interested in finding outlier countries where cultural eating habits might be more important than what’s simply available on the shelves.
 
-## Short guide for replaying integration
+## Guide for replaying integration
 
-- Acquire the following datasets:
+### Data acquisition
+
+- Acquire the following datasets and store them locally as .csv files:
   - Open Food Facts (<https://world.openfoodfacts.org/data>)
   - Life Expectancy at Birth (<https://data.who.int/indicators/i/A21CFC2/>)
   - GDP per Capita (<https://ourworldindata.org/grapher/gdp-per-capita-worldbank?tab=table>)
   - Obesity in Adults (<https://ourworldindata.org/grapher/share-of-adults-defined-as-obese?tab=table>)
-- To create all necessary empty tables, run the script in *schema_creation.sql*.
-- To create staging tables for the raw data from the sets, run the script in *staging_tables.sql*.
-- Load the data into the staging tables, we did it with a database management tool like DBeaver.
-- To integrate the data into the empty tables, run the script in *data_integration.sql*.
-- Finally, to create indexes run *index.sql*.
+
+### Requirements
+
+- Install python (we used python 3.12.12), postgreSQL, psycopg2, pandas and SqlAlchemy on your system
+
+### Database Setup
+
+- Then create a database with "createdb -U postgres DATABASE_NAME" in terminal, where you change DATABASE_NAME to whatever you want to call your database.
+
+### Configure Environment
+
+- To be able to run the files, you need to set 4 variables that read a) the DB URL for the connection and b) the path to where you saved the .csv files.
+  - a) export DB_URL="postgresql+psycopg2://postgres:YOURPASSWORD@localhost:5432/DATABASE_NAME" to edit the DB_URL
+  - b) export GDP_CSV="FILEPATH OF gdp-per-capita-worldbank.csv"
+      export OBESITY_CSV="FILEPATH OF share-of-adults-defined-as-obese.csv"
+      export LIFEEXP_CSV="FILEPATH OF Life_expectancy_at_birth.csv"
+
+### Run script
+
+- Then run python -m scripts.run_all to integrate the data.

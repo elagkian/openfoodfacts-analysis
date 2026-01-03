@@ -3,6 +3,7 @@
 
 import psycopg2
 
+
 DBNAME = 'fooddb'
 USER = 'postgres'
 PASSWORD = '1234'
@@ -11,7 +12,45 @@ PORT = '5432'
 
 
 SCHEMA_SQL = """
+
 -- DROP ALL TABLES
+
+DROP TABLE IF EXISTS ProductPopularityTag CASCADE;
+DROP TABLE IF EXISTS PopularityTag CASCADE;
+DROP TABLE IF EXISTS ProductDataQualityErrorTag CASCADE;
+DROP TABLE IF EXISTS DataQualityErrorTag CASCADE;
+DROP TABLE IF EXISTS ProductNutrientLevelTag CASCADE;
+DROP TABLE IF EXISTS NutrientLevelTag CASCADE;
+DROP TABLE IF EXISTS ProductIngredientsAnalysisTag CASCADE;
+DROP TABLE IF EXISTS IngredientsAnalysisTag CASCADE;
+DROP TABLE IF EXISTS ProductEMBCodeTag CASCADE;
+DROP TABLE IF EXISTS EMBCodeTag CASCADE;
+DROP TABLE IF EXISTS ProductFoodGroupTag CASCADE;
+DROP TABLE IF EXISTS FoodGroupTag CASCADE;
+DROP TABLE IF EXISTS ProductStateTag CASCADE;
+DROP TABLE IF EXISTS StateTag CASCADE;
+DROP TABLE IF EXISTS ProductCityTag CASCADE;
+DROP TABLE IF EXISTS CityTag CASCADE;
+DROP TABLE IF EXISTS ProductAdditiveTag CASCADE;
+DROP TABLE IF EXISTS AdditiveTag CASCADE;
+DROP TABLE IF EXISTS ProductTraceTag CASCADE;
+DROP TABLE IF EXISTS TraceTag CASCADE;
+DROP TABLE IF EXISTS ProductIngredientTag CASCADE;
+DROP TABLE IF EXISTS IngredientTag CASCADE;
+DROP TABLE IF EXISTS ProductManufacturingPlaceTag CASCADE;
+DROP TABLE IF EXISTS ManufacturingPlaceTag CASCADE;
+DROP TABLE IF EXISTS ProductLabelTag CASCADE;
+DROP TABLE IF EXISTS LabelTag CASCADE;
+DROP TABLE IF EXISTS ProductOriginTag CASCADE;
+DROP TABLE IF EXISTS OriginTag CASCADE;
+DROP TABLE IF EXISTS ProductPackagingTag CASCADE;
+DROP TABLE IF EXISTS PackagingTag CASCADE;
+DROP TABLE IF EXISTS ProductBrandTag CASCADE;
+DROP TABLE IF EXISTS BrandTag CASCADE;
+DROP TABLE IF EXISTS ProductCategoryTag CASCADE;
+DROP TABLE IF EXISTS CategoryTag CASCADE;
+DROP TABLE IF EXISTS ProductCountryTag CASCADE;
+DROP TABLE IF EXISTS CountryTag CASCADE;
 DROP TABLE IF EXISTS ProductNutrient CASCADE;
 DROP TABLE IF EXISTS Nutrient CASCADE;
 DROP TABLE IF EXISTS ProductGrade CASCADE;
@@ -55,6 +94,8 @@ DROP TABLE IF EXISTS Country CASCADE;
 DROP TABLE IF EXISTS Product CASCADE;
 DROP TABLE IF EXISTS MainCategory CASCADE;
 
+
+-- LOOKUP TABLES
 
 CREATE TABLE MainCategory (
     main_category TEXT PRIMARY KEY,
@@ -145,6 +186,84 @@ CREATE TABLE Nutrient (
     nutrient_name TEXT PRIMARY KEY
 );
 
+
+-- TAG LOOKUP TABLES
+
+CREATE TABLE CountryTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE CategoryTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE BrandTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE PackagingTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE OriginTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE LabelTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE ManufacturingPlaceTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE IngredientTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE TraceTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE AdditiveTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE CityTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE StateTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE FoodGroupTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE EMBCodeTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE IngredientsAnalysisTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE NutrientLevelTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE DataQualityErrorTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+CREATE TABLE PopularityTag (
+    tag_name TEXT PRIMARY KEY
+);
+
+
+-- PRODUCT TABLE
+
 CREATE TABLE Product (
     code TEXT PRIMARY KEY,
     main_category TEXT REFERENCES MainCategory(main_category),
@@ -166,6 +285,9 @@ CREATE TABLE Product (
     brand_owner TEXT,
     additives_n INTEGER
 );
+
+
+-- JUNCTION TABLES
 
 CREATE TABLE ProductCountry (
     code TEXT REFERENCES Product(code) ON DELETE CASCADE,
@@ -276,6 +398,118 @@ CREATE TABLE ProductNutrient (
     PRIMARY KEY (code, nutrient_name)
 );
 
+
+-- TAG JUNCTION TABLES
+
+CREATE TABLE ProductCountryTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES CountryTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductCategoryTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES CategoryTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductBrandTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES BrandTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductPackagingTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES PackagingTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductOriginTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES OriginTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductLabelTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES LabelTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductManufacturingPlaceTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES ManufacturingPlaceTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductIngredientTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES IngredientTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductTraceTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES TraceTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductAdditiveTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES AdditiveTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductCityTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES CityTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductStateTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES StateTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductFoodGroupTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES FoodGroupTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductEMBCodeTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES EMBCodeTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductIngredientsAnalysisTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES IngredientsAnalysisTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductNutrientLevelTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES NutrientLevelTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductDataQualityErrorTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES DataQualityErrorTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+CREATE TABLE ProductPopularityTag (
+    code TEXT REFERENCES Product(code) ON DELETE CASCADE,
+    tag_name TEXT REFERENCES PopularityTag(tag_name) ON DELETE CASCADE,
+    PRIMARY KEY (code, tag_name)
+);
+
+
 CREATE TABLE ProductImage (
     code TEXT REFERENCES Product(code) ON DELETE CASCADE,
     image_type TEXT,
@@ -310,9 +544,7 @@ CREATE TABLE ProductGrade (
 
 
 def main():
-    
     print("Step 3: 3NF Schema")
-    
     
     conn = psycopg2.connect(
         dbname=DBNAME, user=USER, password=PASSWORD, host=HOST, port=PORT
@@ -321,7 +553,6 @@ def main():
     cur.execute(SCHEMA_SQL)
     conn.commit()
     
-
     cur.execute("""
         SELECT COUNT(*) FROM information_schema.tables 
         WHERE table_schema = 'public' AND table_name != 'openfoodfacts'
@@ -331,8 +562,8 @@ def main():
     cur.close()
     conn.close()
     
-    print(f"{count} Tables created")
-    
+    print(f"  {count} Tables created")
+
 
 if __name__ == "__main__":
     main()

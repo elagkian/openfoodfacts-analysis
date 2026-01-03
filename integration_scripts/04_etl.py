@@ -1,5 +1,4 @@
-
-# Step 4: ETL
+# Step 4: ETL 
 
 import psycopg2
 from psycopg2.extras import execute_batch
@@ -12,8 +11,7 @@ HOST = 'localhost'
 PORT = '5432'
 
 STAGING_TABLE = "openfoodfacts"
-BATCH_SIZE = 10000
-
+BATCH_SIZE = 50000
 
 
 def get_unique_values(cur, column_name):
@@ -37,12 +35,12 @@ def load_lookup(cur, conn, staging_col, table, col, extra_col=None):
         execute_batch(cur, f"""
             INSERT INTO {table} ({col}, {extra_col})
             VALUES (%s, %s) ON CONFLICT DO NOTHING
-        """, [(v, v) for v in values])
+        """, [(v, v) for v in values], page_size=10000)
     else:
         execute_batch(cur, f"""
             INSERT INTO {table} ({col})
             VALUES (%s) ON CONFLICT DO NOTHING
-        """, [(v,) for v in values])
+        """, [(v,) for v in values], page_size=10000)
     conn.commit()
 
 
@@ -64,14 +62,54 @@ def load_junction(cur, conn, staging_col, table, col):
             execute_batch(cur, f"""
                 INSERT INTO {table} (code, {col})
                 VALUES (%s, %s) ON CONFLICT DO NOTHING
-            """, batch)
+            """, batch, page_size=10000)
             batch = []
     
     if batch:
         execute_batch(cur, f"""
             INSERT INTO {table} (code, {col})
             VALUES (%s, %s) ON CONFLICT DO NOTHING
-        """, batch)
+        """, batch, page_size=10000)
+    
+    conn.commit()
+
+
+def load_tag_lookup(cur, conn, staging_col, table):
+    values = get_unique_values(cur, staging_col)
+    if values:
+        execute_batch(cur, f"""
+            INSERT INTO {table} (tag_name)
+            VALUES (%s) ON CONFLICT DO NOTHING
+        """, [(v,) for v in values], page_size=10000)
+    conn.commit()
+
+
+def load_tag_junction(cur, conn, staging_col, table):
+    cur.execute(f"""
+        SELECT code, "{staging_col}" FROM {STAGING_TABLE}
+        WHERE code IS NOT NULL AND "{staging_col}" IS NOT NULL AND "{staging_col}" != ''
+    """)
+    rows = cur.fetchall()
+    
+    batch = []
+    for code, tags_str in rows:
+        for tag in tags_str.split(','):
+            tag = tag.strip()
+            if tag:
+                batch.append((code, tag))
+        
+        if len(batch) >= BATCH_SIZE:
+            execute_batch(cur, f"""
+                INSERT INTO {table} (code, tag_name)
+                VALUES (%s, %s) ON CONFLICT DO NOTHING
+            """, batch, page_size=10000)
+            batch = []
+    
+    if batch:
+        execute_batch(cur, f"""
+            INSERT INTO {table} (code, tag_name)
+            VALUES (%s, %s) ON CONFLICT DO NOTHING
+        """, batch, page_size=10000)
     
     conn.commit()
 
@@ -165,6 +203,56 @@ def main():
         print(f"  {table}")
         load_junction(cur, conn, staging_col, table, col)
     
+    tag_lookups = [
+        ('countries_tags', 'countrytag'),
+        ('categories_tags', 'categorytag'),
+        ('brands_tags', 'brandtag'),
+        ('packaging_tags', 'packagingtag'),
+        ('origins_tags', 'origintag'),
+        ('labels_tags', 'labeltag'),
+        ('manufacturing_places_tags', 'manufacturingplacetag'),
+        ('ingredients_tags', 'ingredienttag'),
+        ('traces_tags', 'tracetag'),
+        ('additives_tags', 'additivetag'),
+        ('cities_tags', 'citytag'),
+        ('states_tags', 'statetag'),
+        ('food_groups_tags', 'foodgrouptag'),
+        ('emb_codes_tags', 'embcodetag'),
+        ('ingredients_analysis_tags', 'ingredientsanalysistag'),
+        ('nutrient_levels_tags', 'nutrientleveltag'),
+        ('data_quality_errors_tags', 'dataqualityerrortag'),
+        ('popularity_tags', 'popularitytag'),
+    ]
+    
+    for staging_col, table in tag_lookups:
+        print(f"  {table}")
+        load_tag_lookup(cur, conn, staging_col, table)
+    
+    tag_junctions = [
+        ('countries_tags', 'productcountrytag'),
+        ('categories_tags', 'productcategorytag'),
+        ('brands_tags', 'productbrandtag'),
+        ('packaging_tags', 'productpackagingtag'),
+        ('origins_tags', 'productorigintag'),
+        ('labels_tags', 'productlabeltag'),
+        ('manufacturing_places_tags', 'productmanufacturingplacetag'),
+        ('ingredients_tags', 'productingredienttag'),
+        ('traces_tags', 'producttracetag'),
+        ('additives_tags', 'productadditivetag'),
+        ('cities_tags', 'productcitytag'),
+        ('states_tags', 'productstatetag'),
+        ('food_groups_tags', 'productfoodgrouptag'),
+        ('emb_codes_tags', 'productembcodetag'),
+        ('ingredients_analysis_tags', 'productingredientsanalysistag'),
+        ('nutrient_levels_tags', 'productnutrientleveltag'),
+        ('data_quality_errors_tags', 'productdataqualityerrortag'),
+        ('popularity_tags', 'productpopularitytag'),
+    ]
+    
+    for staging_col, table in tag_junctions:
+        print(f"  {table}")
+        load_tag_junction(cur, conn, staging_col, table)
+    
     print("  productscore")
     cur.execute(rf"""
         INSERT INTO ProductScore (code, nutriscore_score, environmental_score, 
@@ -216,17 +304,16 @@ def main():
         """, (img_type,))
     conn.commit()
     
-    print("  nutrient")
+    print("  nutrient + productnutrient")
     cur.execute(f"""
         SELECT column_name FROM information_schema.columns 
         WHERE table_name = '{STAGING_TABLE}' AND column_name LIKE '%_100g'
     """)
     nutrient_cols = [row[0] for row in cur.fetchall()]
     execute_batch(cur, "INSERT INTO Nutrient (nutrient_name) VALUES (%s) ON CONFLICT DO NOTHING",
-                  [(n,) for n in nutrient_cols])
+                  [(n,) for n in nutrient_cols], page_size=1000)
     conn.commit()
     
-    print("  productnutrient")
     for col in nutrient_cols:
         cur.execute(rf"""
             INSERT INTO ProductNutrient (code, nutrient_name, value_per_100g)
@@ -239,8 +326,7 @@ def main():
     
     cur.close()
     conn.close()
-    print()
-    print(" ETL Done")
+    print("ETL Done")
 
 
 if __name__ == "__main__":

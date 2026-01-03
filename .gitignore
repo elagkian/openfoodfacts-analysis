@@ -1,0 +1,24 @@
+# Datafiles
+*.csv
+*.tsv
+*.xlsx
+*.json
+
+# Directories
+datasets/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE / Editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+*~
+

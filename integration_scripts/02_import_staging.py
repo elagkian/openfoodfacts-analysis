@@ -1,8 +1,9 @@
 
-# Step 2:Import cleaned CSV into PostgreSQL staging table
+# Step 1: Import CSV into staging table
 
 import psycopg2
 import csv
+import io
 
 DBNAME = 'fooddb'
 USER = 'postgres'
@@ -12,61 +13,72 @@ PORT = '5432'
 
 INPUT_FILE = "openfoodfacts_cleaned.csv"
 TABLE_NAME = "openfoodfacts"
-BATCH_SIZE = 50000
-PROGRESS_INTERVAL = 100000
+CHUNK_SIZE = 100000
 
 
 def main():
-    
-    print("Step 2:Import cleaned CSV into PostgreSQL staging table")
+    print("Step 2: Import CSV into staging table")
     
     conn = psycopg2.connect(
         dbname=DBNAME, user=USER, password=PASSWORD, host=HOST, port=PORT
     )
     cur = conn.cursor()
     
-    # Header 
+    # Read header
     with open(INPUT_FILE, 'r', encoding='utf-8') as f:
         reader = csv.reader(f, delimiter='\t')
         columns = next(reader)
     
-    print(f"columns: {len(columns)}")
+    print(f"  Columns: {len(columns)}")
     
-    # Create table
     cur.execute(f"DROP TABLE IF EXISTS {TABLE_NAME} CASCADE")
     columns_def = ", ".join([f'"{col}" TEXT' for col in columns])
     cur.execute(f"CREATE TABLE {TABLE_NAME} ({columns_def})")
     conn.commit()
-    print(f"TABLE '{TABLE_NAME}' created")
     
-    placeholders = ", ".join(["%s"] * len(columns))
+    
+    # Chunked COPY
     column_names = ", ".join([f'"{col}"' for col in columns])
-    insert_sql = f"INSERT INTO {TABLE_NAME} ({column_names}) VALUES ({placeholders})"
-    
     total = 0
-    batch = []
-    last_progress = 0
     
     with open(INPUT_FILE, 'r', encoding='utf-8') as f:
         reader = csv.reader(f, delimiter='\t')
-        next(reader)
+        next(reader) 
         
-        for row in reader:
-            batch.append(tuple(row))
+        while True:
+            buffer = io.StringIO()
+            chunk_count = 0
             
-            if len(batch) >= BATCH_SIZE:
-                cur.executemany(insert_sql, batch)
-                conn.commit()
-                total += len(batch)
-                batch = []
+            for row in reader:
+                cleaned_row = []
+                for val in row:
+                    if val == '' or val is None:
+                        cleaned_row.append('\\N')
+                    else:
+                        val = val.replace('\\', '\\\\')
+                        val = val.replace('\t', ' ')
+                        val = val.replace('\n', ' ')
+                        val = val.replace('\r', ' ')
+                        cleaned_row.append(val)
                 
-                if total - last_progress >= PROGRESS_INTERVAL:
-                    last_progress = total
-        
-        if batch:
-            cur.executemany(insert_sql, batch)
+                buffer.write('\t'.join(cleaned_row) + '\n')
+                chunk_count += 1
+                
+                if chunk_count >= CHUNK_SIZE:
+                    break
+            
+            if chunk_count == 0:
+                break
+            
+            # COPY chunk
+            buffer.seek(0)
+            cur.copy_expert(f"COPY {TABLE_NAME} ({column_names}) FROM STDIN WITH (FORMAT text, NULL '\\N')", buffer)
             conn.commit()
-            total += len(batch)
+            
+            total += chunk_count
+            print(f"    {total:,} rows imported...")
+            
+            buffer.close()
     
     cur.execute(f"SELECT COUNT(*) FROM {TABLE_NAME}")
     count = cur.fetchone()[0]
@@ -75,8 +87,7 @@ def main():
     conn.close()
     
     print()
-    print(f"Import done: {count:,} rows")
-    
+    print(f" Import Done: {count:,} rows")
 
 
 if __name__ == "__main__":

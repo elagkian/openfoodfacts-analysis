@@ -1,5 +1,5 @@
 
-# Step 1: Import CSV into staging table
+# Step 2: Import CSV into staging table
 
 import psycopg2
 import csv

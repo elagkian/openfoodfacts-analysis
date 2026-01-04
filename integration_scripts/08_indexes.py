@@ -55,7 +55,6 @@ def main():
             try:
                 cur.execute(f"CREATE INDEX {idx_name} ON {table} ({column})")
                 conn.commit()
-                print("OK")
                 created += 1
             except Exception as e:
                 conn.rollback()

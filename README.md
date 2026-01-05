@@ -1,6 +1,7 @@
 # Does Wealth Buy Health? A Global Perspective on Food Quality and Health Outcomes
 
-A database integration project combining Open Food Facts (4M+ products) with WHO/World Bank health and economic data to analyze relationships between food quality, GDP, and health outcomes across countries.
+A database integration project combining Open Food Facts (4M+ products) with WHO/World Bank health
+and economic data to analyze relationships between food quality, GDP, and health outcomes across countries.
 
 ## Setup for Integration
 

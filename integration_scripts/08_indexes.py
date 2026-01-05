@@ -1,4 +1,3 @@
-
 # Step 8: Create Indexes for better performance
 
 import psycopg2
@@ -14,18 +13,18 @@ HOST = os.getenv('DB_HOST')
 PORT = os.getenv('DB_PORT')
 
 INDEXES = [
-    # OpenFoodFacts
-    ('idx_product_name', 'product', 'product_name'),
+    # Core Product Analysis
     ('idx_product_main_category', 'product', 'main_category'),
     ('idx_product_nova', 'product', 'nova_group'),
+    
+    # Product Relationships
     ('idx_productcountry_country', 'productcountry', 'country_name'),
     ('idx_productcategory_category', 'productcategory', 'category_name'),
-    ('idx_productbrand_brand', 'productbrand', 'brands_name'),
+    
+    # Nutritional Data
     ('idx_productnutrient_nutrient', 'productnutrient', 'nutrient_name'),
     ('idx_productscore_nutriscore', 'productscore', 'nutriscore_score'),
     ('idx_productgrade_grade', 'productgrade', 'nutriscore_grade'),
-    ('idx_productadditive_additive', 'productadditive', 'additive_name'),
-    ('idx_productallergen_allergen', 'productallergen', 'allergen_name'),
     
     # Health Data
     ('idx_countryalias_country', 'country_alias', 'country_name'),
@@ -57,11 +56,11 @@ def main():
             try:
                 cur.execute(f"CREATE INDEX {idx_name} ON {table} ({column})")
                 conn.commit()
-                print("OK")
+                print(f"  Created {idx_name}")
                 created += 1
             except Exception as e:
                 conn.rollback()
-                print(f"ERROR: {e}")
+                print(f"  ERROR: {e}")
     
     cur.close()
     conn.close()

@@ -11,6 +11,7 @@ SCRIPTS = [
     "06_health_etl.py",
     "07_mapping.py",
     "08_indexes.py",
+    "09_verification.py",
 ]
 
 

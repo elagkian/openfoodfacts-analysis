@@ -1,5 +1,5 @@
-
 # Step 2: Import CSV into staging table
+
 import os
 import psycopg2
 import csv
@@ -14,10 +14,10 @@ PASSWORD = os.getenv('DB_PASSWORD')
 HOST = os.getenv('DB_HOST')
 PORT = os.getenv('DB_PORT')
 
-
 INPUT_FILE = "openfoodfacts_cleaned.csv"
 TABLE_NAME = "openfoodfacts"
 CHUNK_SIZE = 100000
+
 
 
 def main():
@@ -28,18 +28,18 @@ def main():
     )
     cur = conn.cursor()
     
-    # Read header
+    
     with open(INPUT_FILE, 'r', encoding='utf-8') as f:
         reader = csv.reader(f, delimiter='\t')
         columns = next(reader)
     
     print(f"  Columns: {len(columns)}")
     
+    
     cur.execute(f"DROP TABLE IF EXISTS {TABLE_NAME} CASCADE")
     columns_def = ", ".join([f'"{col}" TEXT' for col in columns])
     cur.execute(f"CREATE TABLE {TABLE_NAME} ({columns_def})")
     conn.commit()
-    
     
     # Chunked COPY
     column_names = ", ".join([f'"{col}"' for col in columns])
@@ -47,7 +47,7 @@ def main():
     
     with open(INPUT_FILE, 'r', encoding='utf-8') as f:
         reader = csv.reader(f, delimiter='\t')
-        next(reader) 
+        next(reader)
         
         while True:
             buffer = io.StringIO()
@@ -74,7 +74,6 @@ def main():
             if chunk_count == 0:
                 break
             
-            # COPY chunk
             buffer.seek(0)
             cur.copy_expert(f"COPY {TABLE_NAME} ({column_names}) FROM STDIN WITH (FORMAT text, NULL '\\N')", buffer)
             conn.commit()
@@ -90,8 +89,7 @@ def main():
     cur.close()
     conn.close()
     
-    print()
-    print(f" Import Done: {count:,} rows")
+    print(f"Import Done: {count:,} rows")
 
 
 if __name__ == "__main__":

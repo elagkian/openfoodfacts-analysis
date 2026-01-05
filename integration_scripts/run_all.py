@@ -1,6 +1,6 @@
-
 import subprocess
 import sys
+import os
 
 SCRIPTS = [
     "01_cleaning.py",
@@ -15,14 +15,16 @@ SCRIPTS = [
 
 
 def main():
-    
     print("OPENFOODFACTS + HEALTH DATA INTEGRATION")
     
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    
     for i, script in enumerate(SCRIPTS, 1):
-        print(f"\n[{i}/8] {script}")
-        print("-"*40)
+        print(f"\n[{i}/{len(SCRIPTS)}] {script}")
+        print("-" * 40)
         
-        result = subprocess.run([sys.executable, script])
+        script_path = os.path.join(script_dir, script)
+        result = subprocess.run([sys.executable, script_path])
         
         if result.returncode != 0:
             print(f"\nERROR {script}!")
@@ -30,7 +32,6 @@ def main():
     
     print()
     print("FINISHED")
-    
 
 
 if __name__ == "__main__":

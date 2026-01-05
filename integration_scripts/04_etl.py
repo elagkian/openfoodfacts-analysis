@@ -1,17 +1,21 @@
-# Step 4: ETL 
+# Step 4: ETF
 
 import psycopg2
 from psycopg2.extras import execute_batch
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
-DBNAME = 'fooddb'
-USER = 'postgres'
-PASSWORD = '1234'
-HOST = 'localhost'
-PORT = '5432'
+DBNAME = os.getenv('DB_NAME')
+USER = os.getenv('DB_USER')
+PASSWORD = os.getenv('DB_PASSWORD')
+HOST = os.getenv('DB_HOST')
+PORT = os.getenv('DB_PORT')
 
 STAGING_TABLE = "openfoodfacts"
-BATCH_SIZE = 50000
+
 
 
 def get_unique_values(cur, column_name):
@@ -46,71 +50,125 @@ def load_lookup(cur, conn, staging_col, table, col, extra_col=None):
 
 def load_junction(cur, conn, staging_col, table, col):
     cur.execute(f"""
-        SELECT code, "{staging_col}" FROM {STAGING_TABLE}
-        WHERE code IS NOT NULL AND "{staging_col}" IS NOT NULL AND "{staging_col}" != ''
+        INSERT INTO {table} (code, {col})
+        SELECT DISTINCT code, val FROM (
+            SELECT code, TRIM(unnest(string_to_array("{staging_col}", ','))) AS val
+            FROM {STAGING_TABLE}
+            WHERE code IS NOT NULL AND "{staging_col}" IS NOT NULL AND "{staging_col}" != ''
+        ) sub
+        WHERE val IS NOT NULL AND val != ''
+        ON CONFLICT DO NOTHING
     """)
-    rows = cur.fetchall()
-    
-    batch = []
-    for code, values_str in rows:
-        for value in values_str.split(','):
-            value = value.strip()
-            if value:
-                batch.append((code, value))
-        
-        if len(batch) >= BATCH_SIZE:
-            execute_batch(cur, f"""
-                INSERT INTO {table} (code, {col})
-                VALUES (%s, %s) ON CONFLICT DO NOTHING
-            """, batch, page_size=10000)
-            batch = []
-    
-    if batch:
-        execute_batch(cur, f"""
-            INSERT INTO {table} (code, {col})
-            VALUES (%s, %s) ON CONFLICT DO NOTHING
-        """, batch, page_size=10000)
-    
     conn.commit()
 
 
-def load_tag_lookup(cur, conn, staging_col, table):
-    values = get_unique_values(cur, staging_col)
-    if values:
-        execute_batch(cur, f"""
-            INSERT INTO {table} (tag_name)
-            VALUES (%s) ON CONFLICT DO NOTHING
-        """, [(v,) for v in values], page_size=10000)
-    conn.commit()
-
-
-def load_tag_junction(cur, conn, staging_col, table):
-    cur.execute(f"""
-        SELECT code, "{staging_col}" FROM {STAGING_TABLE}
-        WHERE code IS NOT NULL AND "{staging_col}" IS NOT NULL AND "{staging_col}" != ''
+def disable_foreign_keys(cur, conn):
+    """Disable all FK constraints for faster inserts"""
+    cur.execute("""
+        SELECT conname, conrelid::regclass 
+        FROM pg_constraint 
+        WHERE contype = 'f' AND connamespace = 'public'::regnamespace
     """)
-    rows = cur.fetchall()
+    constraints = cur.fetchall()
     
-    batch = []
-    for code, tags_str in rows:
-        for tag in tags_str.split(','):
-            tag = tag.strip()
-            if tag:
-                batch.append((code, tag))
-        
-        if len(batch) >= BATCH_SIZE:
-            execute_batch(cur, f"""
-                INSERT INTO {table} (code, tag_name)
-                VALUES (%s, %s) ON CONFLICT DO NOTHING
-            """, batch, page_size=10000)
-            batch = []
+    for conname, table in constraints:
+        cur.execute(f"ALTER TABLE {table} DROP CONSTRAINT IF EXISTS {conname}")
+    conn.commit()
+    return constraints
+
+
+def enable_foreign_keys(cur, conn):
+    """Re-enable FK constraints (recreate from schema)"""
+    # Junction tables FKs
+    junction_fks = [
+        ("productcountry", "code", "product", "code"),
+        ("productcountry", "country_name", "country", "country_name"),
+        ("productcategory", "code", "product", "code"),
+        ("productcategory", "category_name", "category", "category_name"),
+        ("productbrand", "code", "product", "code"),
+        ("productbrand", "brands_name", "brands", "brands_name"),
+        ("productpackaging", "code", "product", "code"),
+        ("productpackaging", "packaging_name", "packaging", "packaging_name"),
+        ("productorigin", "code", "product", "code"),
+        ("productorigin", "origin_name", "origin", "origin_name"),
+        ("productlabel", "code", "product", "code"),
+        ("productlabel", "label_name", "label", "label_name"),
+        ("productmanufacturingplace", "code", "product", "code"),
+        ("productmanufacturingplace", "place_name", "manufacturingplace", "place_name"),
+        ("productingredient", "code", "product", "code"),
+        ("productingredient", "ingredient_name", "ingredients", "ingredient_name"),
+        ("productallergen", "code", "product", "code"),
+        ("productallergen", "allergen_name", "allergen", "allergen_name"),
+        ("producttrace", "code", "product", "code"),
+        ("producttrace", "trace_name", "trace", "trace_name"),
+        ("productadditive", "code", "product", "code"),
+        ("productadditive", "additive_name", "additive", "additive_name"),
+        ("productcity", "code", "product", "code"),
+        ("productcity", "city_name", "city", "city_name"),
+        ("productstore", "code", "product", "code"),
+        ("productstore", "store_name", "store", "store_name"),
+        ("productpurchaseplace", "code", "product", "code"),
+        ("productpurchaseplace", "place_name", "purchaseplace", "place_name"),
+        ("productstate", "code", "product", "code"),
+        ("productstate", "state_name", "state", "state_name"),
+        ("productfoodgroup", "code", "product", "code"),
+        ("productfoodgroup", "food_group_name", "foodgroup", "food_group_name"),
+        ("productembcode", "code", "product", "code"),
+        ("productembcode", "emb_code", "embcode", "emb_code"),
+        ("productnutrient", "code", "product", "code"),
+        ("productnutrient", "nutrient_name", "nutrient", "nutrient_name"),
+        ("productimage", "code", "product", "code"),
+        ("productcreator", "code", "product", "code"),
+        ("productscore", "code", "product", "code"),
+        ("productgrade", "code", "product", "code"),
+        # Tag junctions
+        ("productcountrytag", "code", "product", "code"),
+        ("productcountrytag", "tag_name", "countrytag", "tag_name"),
+        ("productcategorytag", "code", "product", "code"),
+        ("productcategorytag", "tag_name", "categorytag", "tag_name"),
+        ("productbrandtag", "code", "product", "code"),
+        ("productbrandtag", "tag_name", "brandtag", "tag_name"),
+        ("productpackagingtag", "code", "product", "code"),
+        ("productpackagingtag", "tag_name", "packagingtag", "tag_name"),
+        ("productorigintag", "code", "product", "code"),
+        ("productorigintag", "tag_name", "origintag", "tag_name"),
+        ("productlabeltag", "code", "product", "code"),
+        ("productlabeltag", "tag_name", "labeltag", "tag_name"),
+        ("productmanufacturingplacetag", "code", "product", "code"),
+        ("productmanufacturingplacetag", "tag_name", "manufacturingplacetag", "tag_name"),
+        ("productingredienttag", "code", "product", "code"),
+        ("productingredienttag", "tag_name", "ingredienttag", "tag_name"),
+        ("producttracetag", "code", "product", "code"),
+        ("producttracetag", "tag_name", "tracetag", "tag_name"),
+        ("productadditivetag", "code", "product", "code"),
+        ("productadditivetag", "tag_name", "additivetag", "tag_name"),
+        ("productcitytag", "code", "product", "code"),
+        ("productcitytag", "tag_name", "citytag", "tag_name"),
+        ("productstatetag", "code", "product", "code"),
+        ("productstatetag", "tag_name", "statetag", "tag_name"),
+        ("productfoodgrouptag", "code", "product", "code"),
+        ("productfoodgrouptag", "tag_name", "foodgrouptag", "tag_name"),
+        ("productembcodetag", "code", "product", "code"),
+        ("productembcodetag", "tag_name", "embcodetag", "tag_name"),
+        ("productingredientsanalysistag", "code", "product", "code"),
+        ("productingredientsanalysistag", "tag_name", "ingredientsanalysistag", "tag_name"),
+        ("productnutrientleveltag", "code", "product", "code"),
+        ("productnutrientleveltag", "tag_name", "nutrientleveltag", "tag_name"),
+        ("productdataqualityerrortag", "code", "product", "code"),
+        ("productdataqualityerrortag", "tag_name", "dataqualityerrortag", "tag_name"),
+        ("productpopularitytag", "code", "product", "code"),
+        ("productpopularitytag", "tag_name", "popularitytag", "tag_name"),
+    ]
     
-    if batch:
-        execute_batch(cur, f"""
-            INSERT INTO {table} (code, tag_name)
-            VALUES (%s, %s) ON CONFLICT DO NOTHING
-        """, batch, page_size=10000)
-    
+    for table, col, ref_table, ref_col in junction_fks:
+        try:
+            cur.execute(f"""
+                ALTER TABLE {table} 
+                ADD CONSTRAINT fk_{table}_{col} 
+                FOREIGN KEY ({col}) REFERENCES {ref_table}({ref_col}) ON DELETE CASCADE
+            """)
+        except:
+            pass
     conn.commit()
 
 
@@ -121,6 +179,11 @@ def main():
         dbname=DBNAME, user=USER, password=PASSWORD, host=HOST, port=PORT
     )
     cur = conn.cursor()
+    
+    # Disable FKs for speed
+    print("  Disabling foreign keys...")
+    disable_foreign_keys(cur, conn)
+    
     
     lookups = [
         ('main_category', 'maincategory', 'main_category', 'main_category_en'),
@@ -146,6 +209,46 @@ def main():
     for staging_col, table, col, extra in lookups:
         print(f"  {table}")
         load_lookup(cur, conn, staging_col, table, col, extra)
+    
+    
+    tag_lookups = [
+        ('countries_tags', 'countrytag'),
+        ('categories_tags', 'categorytag'),
+        ('brands_tags', 'brandtag'),
+        ('packaging_tags', 'packagingtag'),
+        ('origins_tags', 'origintag'),
+        ('labels_tags', 'labeltag'),
+        ('manufacturing_places_tags', 'manufacturingplacetag'),
+        ('ingredients_tags', 'ingredienttag'),
+        ('traces_tags', 'tracetag'),
+        ('additives_tags', 'additivetag'),
+        ('cities_tags', 'citytag'),
+        ('states_tags', 'statetag'),
+        ('food_groups_tags', 'foodgrouptag'),
+        ('emb_codes_tags', 'embcodetag'),
+        ('ingredients_analysis_tags', 'ingredientsanalysistag'),
+        ('nutrient_levels_tags', 'nutrientleveltag'),
+        ('data_quality_errors_tags', 'dataqualityerrortag'),
+        ('popularity_tags', 'popularitytag'),
+    ]
+    
+    for staging_col, table in tag_lookups:
+        print(f"  {table}")
+        values = get_unique_values(cur, staging_col)
+        if values:
+            execute_batch(cur, f"INSERT INTO {table} (tag_name) VALUES (%s) ON CONFLICT DO NOTHING",
+                          [(v,) for v in values], page_size=10000)
+        conn.commit()
+    
+    print("  nutrient")
+    cur.execute(f"""
+        SELECT column_name FROM information_schema.columns 
+        WHERE table_name = '{STAGING_TABLE}' AND column_name LIKE '%_100g'
+    """)
+    nutrient_cols = [row[0] for row in cur.fetchall()]
+    execute_batch(cur, "INSERT INTO Nutrient (nutrient_name) VALUES (%s) ON CONFLICT DO NOTHING",
+                  [(n,) for n in nutrient_cols], page_size=1000)
+    conn.commit()
     
     print("  product")
     cur.execute(rf"""
@@ -179,6 +282,7 @@ def main():
     """)
     conn.commit()
     
+    
     junctions = [
         ('countries', 'productcountry', 'country_name'),
         ('categories', 'productcategory', 'category_name'),
@@ -203,30 +307,6 @@ def main():
         print(f"  {table}")
         load_junction(cur, conn, staging_col, table, col)
     
-    tag_lookups = [
-        ('countries_tags', 'countrytag'),
-        ('categories_tags', 'categorytag'),
-        ('brands_tags', 'brandtag'),
-        ('packaging_tags', 'packagingtag'),
-        ('origins_tags', 'origintag'),
-        ('labels_tags', 'labeltag'),
-        ('manufacturing_places_tags', 'manufacturingplacetag'),
-        ('ingredients_tags', 'ingredienttag'),
-        ('traces_tags', 'tracetag'),
-        ('additives_tags', 'additivetag'),
-        ('cities_tags', 'citytag'),
-        ('states_tags', 'statetag'),
-        ('food_groups_tags', 'foodgrouptag'),
-        ('emb_codes_tags', 'embcodetag'),
-        ('ingredients_analysis_tags', 'ingredientsanalysistag'),
-        ('nutrient_levels_tags', 'nutrientleveltag'),
-        ('data_quality_errors_tags', 'dataqualityerrortag'),
-        ('popularity_tags', 'popularitytag'),
-    ]
-    
-    for staging_col, table in tag_lookups:
-        print(f"  {table}")
-        load_tag_lookup(cur, conn, staging_col, table)
     
     tag_junctions = [
         ('countries_tags', 'productcountrytag'),
@@ -251,7 +331,18 @@ def main():
     
     for staging_col, table in tag_junctions:
         print(f"  {table}")
-        load_tag_junction(cur, conn, staging_col, table)
+        cur.execute(f"""
+            INSERT INTO {table} (code, tag_name)
+            SELECT DISTINCT code, val FROM (
+                SELECT code, TRIM(unnest(string_to_array("{staging_col}", ','))) AS val
+                FROM {STAGING_TABLE}
+                WHERE code IS NOT NULL AND "{staging_col}" IS NOT NULL AND "{staging_col}" != ''
+            ) sub
+            WHERE val IS NOT NULL AND val != ''
+            ON CONFLICT DO NOTHING
+        """)
+        conn.commit()
+    
     
     print("  productscore")
     cur.execute(rf"""
@@ -304,16 +395,7 @@ def main():
         """, (img_type,))
     conn.commit()
     
-    print("  nutrient + productnutrient")
-    cur.execute(f"""
-        SELECT column_name FROM information_schema.columns 
-        WHERE table_name = '{STAGING_TABLE}' AND column_name LIKE '%_100g'
-    """)
-    nutrient_cols = [row[0] for row in cur.fetchall()]
-    execute_batch(cur, "INSERT INTO Nutrient (nutrient_name) VALUES (%s) ON CONFLICT DO NOTHING",
-                  [(n,) for n in nutrient_cols], page_size=1000)
-    conn.commit()
-    
+    print("  productnutrient")
     for col in nutrient_cols:
         cur.execute(rf"""
             INSERT INTO ProductNutrient (code, nutrient_name, value_per_100g)
@@ -324,9 +406,13 @@ def main():
         """, (col,))
     conn.commit()
     
+    # Re-enable FKs
+    print("  Re-enabling foreign keys...")
+    enable_foreign_keys(cur, conn)
+    
     cur.close()
     conn.close()
-    print("ETL Done")
+    print("Done")
 
 
 if __name__ == "__main__":

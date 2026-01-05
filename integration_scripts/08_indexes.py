@@ -2,14 +2,16 @@
 # Step 8: Create Indexes for better performance
 
 import psycopg2
+import os
+from dotenv import load_dotenv
 
+load_dotenv()
 
-DBNAME = 'fooddb'
-USER = 'postgres'
-PASSWORD = '1234'
-HOST = 'localhost'
-PORT = '5432'
-
+DBNAME = os.getenv('DB_NAME')
+USER = os.getenv('DB_USER')
+PASSWORD = os.getenv('DB_PASSWORD')
+HOST = os.getenv('DB_HOST')
+PORT = os.getenv('DB_PORT')
 
 INDEXES = [
     # OpenFoodFacts
@@ -55,6 +57,7 @@ def main():
             try:
                 cur.execute(f"CREATE INDEX {idx_name} ON {table} ({column})")
                 conn.commit()
+                print("OK")
                 created += 1
             except Exception as e:
                 conn.rollback()

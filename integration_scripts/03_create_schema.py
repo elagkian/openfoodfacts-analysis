@@ -2,13 +2,17 @@
 # Step 3: 3NF Schema
 
 import psycopg2
+import os
+from dotenv import load_dotenv
 
+load_dotenv()
 
-DBNAME = 'fooddb'
-USER = 'postgres'
-PASSWORD = '1234'
-HOST = 'localhost'
-PORT = '5432'
+DBNAME = os.getenv('DB_NAME')
+USER = os.getenv('DB_USER')
+PASSWORD = os.getenv('DB_PASSWORD')
+HOST = os.getenv('DB_HOST')
+PORT = os.getenv('DB_PORT')
+
 
 
 SCHEMA_SQL = """

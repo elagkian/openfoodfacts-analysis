@@ -1,15 +1,19 @@
 
 # Step 2: Import CSV into staging table
-
+import os
 import psycopg2
 import csv
 import io
+from dotenv import load_dotenv
 
-DBNAME = 'fooddb'
-USER = 'postgres'
-PASSWORD = '1234'
-HOST = 'localhost'
-PORT = '5432'
+load_dotenv()
+
+DBNAME = os.getenv('DB_NAME')
+USER = os.getenv('DB_USER')
+PASSWORD = os.getenv('DB_PASSWORD')
+HOST = os.getenv('DB_HOST')
+PORT = os.getenv('DB_PORT')
+
 
 INPUT_FILE = "openfoodfacts_cleaned.csv"
 TABLE_NAME = "openfoodfacts"

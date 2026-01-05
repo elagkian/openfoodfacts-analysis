@@ -2,15 +2,16 @@
 
 import psycopg2
 from psycopg2.extras import execute_batch
+import os
+from dotenv import load_dotenv
 
+load_dotenv()
 
-DBNAME = 'fooddb'
-USER = 'postgres'
-PASSWORD = '1234'
-HOST = 'localhost'
-PORT = '5432'
-
-
+DBNAME = os.getenv('DB_NAME')
+USER = os.getenv('DB_USER')
+PASSWORD = os.getenv('DB_PASSWORD')
+HOST = os.getenv('DB_HOST')
+PORT = os.getenv('DB_PORT')
 TRANSLATIONS = {
     # ISO-Codes (en:xx Format)
     'fr': 'France', 'en:fr': 'France', 'en:FR': 'France',

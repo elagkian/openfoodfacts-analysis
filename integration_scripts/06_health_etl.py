@@ -3,13 +3,16 @@
 
 import psycopg2
 import csv
+import os
+from dotenv import load_dotenv
 
+load_dotenv()
 
-DBNAME = 'fooddb'
-USER = 'postgres'
-PASSWORD = '1234'
-HOST = 'localhost'
-PORT = '5432'
+DBNAME = os.getenv('DB_NAME')
+USER = os.getenv('DB_USER')
+PASSWORD = os.getenv('DB_PASSWORD')
+HOST = os.getenv('DB_HOST')
+PORT = os.getenv('DB_PORT')
 
 CSV_GDP = "gdp-per-capita-worldbank.csv"
 CSV_OBESITY = "share-of-adults-defined-as-obese.csv"

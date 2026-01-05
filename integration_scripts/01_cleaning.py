@@ -1,7 +1,7 @@
 # Step 1: OpenFoodFacts Cleaning
 
 import csv
-import sys
+
 
 INPUT_FILE = "en.openfoodfacts.org.products.csv"
 OUTPUT_FILE = "openfoodfacts_cleaned.csv"

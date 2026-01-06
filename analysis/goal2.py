@@ -4,8 +4,12 @@ from sqlalchemy import create_engine, text
 from scipy import stats
 from pathlib import Path
 from typing import Tuple
+import os
+from dotenv import load_dotenv
 
 from goal2_matplotlib_visualizer import Goal2MatplotlibVisualizer
+
+load_dotenv()
 
 
 class Goal2Analyzer:
@@ -211,7 +215,14 @@ class Goal2Analyzer:
 
 
 def main():
-    connection_string = "postgresql://postgres:1234@localhost:5432/fooddb"
+    # Load database credentials from .env
+    DBNAME = os.getenv('DB_NAME')
+    USER = os.getenv('DB_USER')
+    PASSWORD = os.getenv('DB_PASSWORD')
+    HOST = os.getenv('DB_HOST')
+    PORT = os.getenv('DB_PORT')
+    
+    connection_string = f"postgresql://{USER}:{PASSWORD}@{HOST}:{PORT}/{DBNAME}"
     output_dir = Path.home() / "Downloads"
     output_dir.mkdir(parents=True, exist_ok=True)
 

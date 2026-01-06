@@ -13,11 +13,10 @@ HOST = os.getenv('DB_HOST')
 PORT = os.getenv('DB_PORT')
 
 INDEXES = [
-    # Core Product Analysis
-    ('idx_product_main_category', 'product', 'main_category'),
-    ('idx_product_nova', 'product', 'nova_group'),
+    
     
     # Product Relationships
+    ('idx_product_main_category', 'product', 'main_category'),
     ('idx_productcountry_country', 'productcountry', 'country_name'),
     ('idx_productcategory_category', 'productcategory', 'category_name'),
     

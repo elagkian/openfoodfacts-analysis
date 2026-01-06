@@ -3,6 +3,9 @@
 A database integration project combining Open Food Facts (4M+ products) with WHO/World Bank health
 and economic data to analyze relationships between food quality, GDP, and health outcomes across countries.
 
+Our dump can be accessed at:
+https://filesender.switch.ch/filesender2/?s=download&token=e67932f2-51a3-4d2b-ada4-d1bbbea2cb66
+
 ## Setup for Integration
 
 ## Prerequisites
@@ -40,3 +43,4 @@ Place the following files in the project root:
 ### 4. Run Pipeline
 
 python run_all.py (OR run each step individually)
+

@@ -1,0 +1,21 @@
+1. create a virtual environment 
+python -m venv .venv
+
+2. activate environment
+source .venv/bin/activate
+
+3. install all libriaries described in requirements.txt
+pip install -r requirements.txt
+
+4. change to api directory 
+cd api/
+
+5. create .env 
+6. add int .env: 
+DATABASE_URL = "postgresql://CHANGE_USER:CHANGE_PASSWORT@localhost:5432/fooddb"
+
+7. start fastapi in terminal
+uvicorn rest-api:app --reload
+
+8. close fastapi:
+Ctrl + C
